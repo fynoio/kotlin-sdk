@@ -15,3 +15,20 @@
 local.properties
 app/
 *.gpg
+
+CLAUDE.md
+docs/
+
+# Secrets / credentials - never commit
+*.asc
+*.jks
+*.keystore
+secrets.properties
+signing.properties
+
+# JVM heap / crash dumps
+*.hprof
+hs_err_pid*.log
+
+# macOS
+**/.DS_Store
