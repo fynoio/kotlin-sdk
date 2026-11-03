@@ -6,6 +6,7 @@ import android.util.Log
 import com.xiaomi.mipush.sdk.*
 import io.fyno.callback.FynoCallback
 import io.fyno.callback.models.MessageStatus
+import io.fyno.core.FynoCore
 import io.fyno.core.FynoUser
 import io.fyno.pushlibrary.helper.NotificationHelper
 import io.fyno.pushlibrary.helper.NotificationHelper.isFynoMessage
@@ -117,7 +118,10 @@ class MiPushHelper : PushMessageReceiver() {
             if (message.resultCode == ErrorCode.SUCCESS.toLong()) {
                 mRegId = cmdArg1
                 Logger.d(TAG, "onReceiveRegisterResult: $mRegId")
-                mRegId?.let { FynoUser.setMiToken(it) }
+                mRegId?.let {
+                    FynoCore.attach(context)
+                    FynoUser.setMiToken(it)
+                }
             }
         }
     }

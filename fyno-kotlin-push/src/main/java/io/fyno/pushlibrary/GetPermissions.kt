@@ -11,36 +11,24 @@ import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import io.fyno.core.FynoUser
+import io.fyno.core.utils.Logger
 
-internal class GetPermissions : AppCompatActivity() {
+class GetPermissions : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
-        askNotificationPermission()
         super.onCreate(savedInstanceState)
-        finish()
+        askNotificationPermission()
     }
 
     private val requestPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { isGranted: Boolean ->
-        permissionResultManager(isGranted)
-    }
-
-    public fun permissionResultManager(result: Boolean) {
-        if (result) {
-            FynoUser.getFcmToken()?.let {
-                FynoUser.setFcmToken(it)
-            }
-            FynoUser.getMiToken()?.let {
-                FynoUser.setMiToken(it)
-            }
-            Log.d("PermissionDialog", "Notifications permission granted")
-//            Toast.makeText(this, "Notifications permission granted", Toast.LENGTH_SHORT)
-//                .show()
+        if (isGranted) {
+            Logger.d("PermissionDialog", "Notifications permission granted")
+            updateUserPermissionStatus(true)
+            finish()
         } else {
-            Log.d("PermissionDialog", "Can't post notifications without POST_NOTIFICATIONS permission")
-//            Toast.makeText(
-//                this, "Can't post notifications without POST_NOTIFICATIONS permission",
-//                Toast.LENGTH_LONG).show()
+            Logger.d("PermissionDialog", "Can't post notifications without POST_NOTIFICATIONS permission")
+            finish()
         }
     }
 
@@ -51,6 +39,17 @@ internal class GetPermissions : AppCompatActivity() {
             ) {
             } else {
                 requestPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
+        }
+    }
+
+    private fun updateUserPermissionStatus(isGranted: Boolean) {
+        if (isGranted) {
+            FynoUser.getFcmToken()?.let {
+                FynoUser.setFcmToken(it)
+            }
+            FynoUser.getMiToken()?.let {
+                FynoUser.setMiToken(it)
             }
         }
     }

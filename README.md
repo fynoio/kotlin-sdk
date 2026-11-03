@@ -70,6 +70,39 @@ FynoSdk.identify("Distinct_Id")
 
 > **_NOTE:_** You can also use individual SDK's for communication with Fyno. Refer below section to know more
 
+### On-prem / custom base URL
+
+Set the root of your Fyno API (https only, including its path) as manifest meta-data; no code change needed:
+
+```xml
+<application>
+    <meta-data android:name="io.fyno.sdk.BASE_URL" android:value="https://fyno.corp.example/v2" />
+</application>
+```
+
+Without it the SDK uses `https://api.fyno.io/v2`.
+
+Auth headers are sent only to this host. It is stored on the device, so queued requests keep using it after a restart.
+
+### Requests are never lost
+
+Every request is written to SQLite before it is sent and removed only once Fyno accepts it (or rejects it permanently with a 4xx other than 408/429). Offline or crashed requests are retried on reconnect and by WorkManager. `FynoSdk.pendingRequestCount(context)` shows what is still queued.
+
+### Apps with their own FirebaseMessagingService
+
+Fyno's service competes with yours for `MESSAGING_EVENT`. Keep yours and forward to Fyno:
+
+```kotlin
+override fun onNewToken(token: String) { FynoSdk.onNewToken(this, token); /* yours */ }
+override fun onMessageReceived(msg: RemoteMessage) {
+    if (!FynoSdk.onMessageReceived(this, msg)) { /* not a Fyno message: handle it yourself */ }
+}
+```
+
+### Sample app
+
+`app/` exercises every call. Add your `google-services.json` to `app/` for push, then `./gradlew :app:installDebug`.
+
 ## Fyno Core
 
 Fyno Core initilizes the context between your andriod application and Fyno, This has all the required configurations needed for FynoSDK, FynoPush, FynoCallbacks to work and helps with profiling the users

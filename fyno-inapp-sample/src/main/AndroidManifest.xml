@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application
+        android:label="Fyno InApp Sample"
+        android:allowBackup="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="false"
+        android:usesCleartextTraffic="false"
+        android:theme="@style/Theme.FynoSample">
+
+        <!--
+          The `headless` flavor applies applicationIdSuffix=".headless", so
+          context.packageName is io.fyno.inapp.sample.headless at runtime while the
+          origin registered with Fyno is io.fyno.inapp.sample. AGP rewrites the
+          manifest `package` attribute to the applicationId, so the namespace is not
+          recoverable - this meta-data is how the SDK learns the real value.
+        -->
+        <meta-data
+            android:name="io.fyno.inapp.ORIGIN"
+            android:value="io.fyno.inapp.sample" />
+
+        <activity android:name=".MainActivity" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

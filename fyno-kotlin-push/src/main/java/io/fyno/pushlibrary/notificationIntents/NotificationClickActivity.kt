@@ -2,17 +2,18 @@ package io.fyno.pushlibrary.notificationIntents
 
 import android.app.Activity
 import android.content.Intent
-import android.net.Uri
 import android.os.Bundle
 import io.fyno.callback.FynoCallback
 import io.fyno.callback.models.MessageStatus
 import io.fyno.core.FynoCore
+import io.fyno.core.RequestHandler
 import io.fyno.core.utils.Logger
-import kotlinx.coroutines.CoroutineScope
+import io.fyno.pushlibrary.firebase.FcmHandlerService
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import java.lang.Exception
+import androidx.core.net.toUri
+
 interface NotificationClickHandler {
     fun onNotificationClicked(extras: Bundle)
 }
@@ -23,25 +24,30 @@ open class NotificationClickActivity : Activity() {
             Logger.d("NotificationClick", "onCreate: ")
             super.onCreate(savedInstanceState)
             val launchintent = handleNotificationClick()
-//            launchintent.action = ACTION_NOTIFICATION_CLICK
             launchintent.putExtra("io.fyno.pushlibrary.notification.action", "clicked")
             launchintent.putExtra("io.fyno.pushlibrary.notification.intent", intent.toString())
             intent.getStringExtra("io.fyno.kotlin_sdk.notificationIntents.extras")
                 ?.let { launchintent.putExtra("io.fyno.pushlibrary.notification.payload", it) }
-            startActivity(launchintent).runCatching {
-            }
+            startActivity(launchintent)
             val cintent = Intent()
             cintent.action = ACTION_NOTIFICATION_CLICK
             cintent.putExtra("io.fyno.pushlibrary.notification.action", "clicked")
             cintent.putExtra("io.fyno.pushlibrary.notification.intent", intent.toString())
-            cintent.component = null
-            cintent.getStringExtra("io.fyno.kotlin_sdk.notificationIntents.extras")
-                ?.let { launchintent.putExtra("io.fyno.pushlibrary.notification.payload", it) }
+            launchintent.getStringExtra("io.fyno.kotlin_sdk.notificationIntents.extras")
+                ?.let {
+                    cintent.putExtra("io.fyno.pushlibrary.notification.payload", it)
+                    FcmHandlerService.getInstance()::fynoCallback.let { it1->
+                        try {
+                            FcmHandlerService.getInstance().fynoCallback.onNotificationClicked(it)
+                        } catch (_:Exception){
+                            Logger.w("FynoSDK", "Push events are not available")
+                        }
+                    }
+                }
             sendBroadcast(cintent)
-//            FynoPush.PushObject.handleNotificationClick(cintent.getStringExtra("io.fyno.kotlin_sdk.notificationIntents.extras"))
             finish()
         } catch (e:Exception) {
-            Logger.e("${FynoCore.TAG}-NotificationClick",e.message.toString(),e)
+            Logger.w("${FynoCore.TAG}-NotificationClick",e.message.toString())
         }
     }
 
@@ -52,17 +58,21 @@ open class NotificationClickActivity : Activity() {
         Logger.d("${FynoCore.TAG}-NotificationClicked", "onReceive: $callback")
         Logger.d("${FynoCore.TAG}-NotificationClick", "onStart: Click Activity Started")
         if (callback != null) {
-            runBlocking(Dispatchers.IO) {
+            runBlocking(Dispatchers.IO + RequestHandler.exceptionHandler) {
                     FynoCallback().updateStatus(applicationContext, callback, MessageStatus.CLICKED)
             }
         }
         if(action!=null) {
             if (action.startsWith("http://") or action.startsWith("https://")) {
-                intent = Intent(Intent.ACTION_VIEW, Uri.parse(action)).apply {
+                intent = Intent(Intent.ACTION_VIEW, action.toUri()).apply {
                     flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_HISTORY
                 }
             } else if(action.startsWith("www.")){
-                intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://$action")).apply {
+                intent = Intent(Intent.ACTION_VIEW, "https://$action".toUri()).apply {
+                    flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_HISTORY
+                }
+            } else if(action.contains("://")){
+                intent = Intent(Intent.ACTION_VIEW, action.toUri()).apply {
                     flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_HISTORY
                 }
             } else {

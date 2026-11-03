@@ -36,6 +36,7 @@ import io.fyno.core.utils.NetworkDetails
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.*
+import androidx.core.net.toUri
 
 
 object NotificationHelper {
@@ -56,13 +57,25 @@ object NotificationHelper {
     private fun createOnDismissedIntent(
         context: Context,
         notificationId: Int,
-        callbackUrl: String?
+        callbackUrl: String?,
+        extras: String?
     ): PendingIntent? {
         val intent = Intent(context, NotificationDismissedReceiver::class.java).apply {
-            putExtra("io.fyno.kotlin_sdk.notificationIntents.notificationDismissedReceiver.notificationId", notificationId)
-            callbackUrl?.let { putExtra("io.fyno.kotlin_sdk.notificationIntents.notificationDismissedReceiver.callback", it) }
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+            putExtra(
+                "io.fyno.kotlin_sdk.notificationIntents.notificationDismissedReceiver.notificationId",
+                notificationId
+            )
+            callbackUrl?.let {
+                putExtra(
+                    "io.fyno.kotlin_sdk.notificationIntents.notificationDismissedReceiver.callback",
+                    it
+                )
+            }
+            extras?.let { putExtra("io.fyno.kotlin_sdk.notificationIntents.notificationDismissedReceiver.extras", extras) }
+            flags =
+                Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
         }
+
         return intent.let {
             PendingIntent.getBroadcast(
                 context,
@@ -82,7 +95,7 @@ object NotificationHelper {
         val intent = Intent(context, NotificationClickActivity::class.java)
         intent.putExtra("io.fyno.kotlin_sdk.notificationIntents.notificationClickedReceiver.notificationId", notificationId)
         intent.putExtra("io.fyno.kotlin_sdk.notificationIntents.notificationClickedReceiver.callback", callbackUrl)
-intent.putExtra("io.fyno.kotlin_sdk.notificationIntents.extras", extras)
+        intent.putExtra("io.fyno.kotlin_sdk.notificationIntents.extras", extras)
         intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
         if(action.isNullOrEmpty()){
             intent.putExtra("io.fyno.kotlin_sdk.notificationIntents.notificationClickedReceiver.action", context.packageManager.getLaunchIntentForPackage(context.packageName)?.component?.className.toString())
@@ -121,6 +134,7 @@ intent.putExtra("io.fyno.kotlin_sdk.notificationIntents.extras", extras.toString
         this ?: return RawMessage("1", "1")
 
         val notificationPayloadJO = toNotificationObject()
+        Log.d(TAG, "${notificationPayloadJO}")
 
 
         val id = notificationPayloadJO.safeString("id") ?: ""
@@ -185,8 +199,8 @@ intent.putExtra("io.fyno.kotlin_sdk.notificationIntents.extras", extras.toString
         try {
             if(notification.isNullOrBlank()) return
             showNotification(context.applicationContext, notification.createNotification())
-        } catch (e: Exception) {
-            Logger.d(FcmHandlerService.TAG, "Push exception", e)
+        } catch (_: Exception) {
+            Logger.d(FcmHandlerService.TAG, "Push exception")
         }
     }
 
@@ -194,15 +208,15 @@ intent.putExtra("io.fyno.kotlin_sdk.notificationIntents.extras", extras.toString
         try {
             showNotification(context.applicationContext, remoteMessage, FynoConstants.PUSH_VENDOR_FCM)
         } catch (e: Exception) {
-            Logger.e(FcmHandlerService.TAG, "Push exception", e)
+            Logger.w(FcmHandlerService.TAG, "Push exception")
         }
     }
 
     fun renderXiaomiMessage( context: Context, miPushMessage: RawMessage) {
         try {
             showNotification(context.applicationContext, miPushMessage, FynoConstants.PUSH_VENDOR_XIAOMI)
-        } catch (e: Exception) {
-            Logger.e(MiPushHelper.TAG, "Push exception", e)
+        } catch (_: Exception) {
+            Logger.w(MiPushHelper.TAG, "Push exception")
         }
     }
 
@@ -217,6 +231,14 @@ intent.putExtra("io.fyno.kotlin_sdk.notificationIntents.extras", extras.toString
                 notification.callback?.let { FynoCallback().updateStatus(context, it, MessageStatus.OPT_OUT) }
                 return
             }
+
+            val cintent = Intent()
+            cintent.action = "io.fyno.pushlibrary.NOTIFICATION_ACTION"
+            cintent.putExtra("io.fyno.pushlibrary.notification.action", "received")
+            notification.additional_data?.let {
+                cintent.putExtra("io.fyno.pushlibrary.notification.payload", notification.additional_data)
+            }
+            context.applicationContext.sendBroadcast(cintent)
 
             val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
 
@@ -272,30 +294,37 @@ intent.putExtra("io.fyno.kotlin_sdk.notificationIntents.extras", extras.toString
             var defaultSmallIcon = 0
             try {
                 defaultSmallIcon = when {
-                    basicNotification.smallIconDrawable.isNullOrBlank() -> {
-                        context.packageManager.getApplicationInfo(
+                    !basicNotification.smallIconDrawable.isNullOrBlank() -> {
+                        // Icon from template (if provided)
+                        context.resources.getIdentifier(
+                            basicNotification.smallIconDrawable,
+                            "drawable",
+                            context.packageName
+                        )
+                    }
+                    else -> {
+                        // Get default notification icon from manifest or fallback to app icon
+                        val appInfo = context.packageManager.getApplicationInfo(
                             context.packageName,
                             PackageManager.GET_META_DATA
                         )
-                        val iconName = context.packageManager.getApplicationInfo(
-                            context.packageName,
-                            PackageManager.GET_META_DATA
-                        ).metaData?.getString("com.google.firebase.messaging.default_notification_icon")
-                            ?: "ic_notification"
-                        context.applicationInfo.icon
-                    }
+                        try {
+                            val resourceId = appInfo.metaData?.get("com.google.firebase.messaging.default_notification_icon") as? Int
+                            resourceId ?: context.applicationInfo.icon
+                        } catch (e: Exception){
+                            Logger.w(TAG, "No icon resource found");
+                            context.applicationInfo.icon
+                        }
 
-                    else -> context.resources.getIdentifier(
-                        basicNotification.smallIconDrawable,
-                        "drawable",
-                        context.packageName
-                    )
+                    }
                 }
+
+                // Ensure a valid icon is set if not available in template/manifest
                 if (defaultSmallIcon == 0) {
                     defaultSmallIcon = context.applicationInfo.icon
                 }
                 builder.setSmallIcon(defaultSmallIcon)
-            } catch (e: Exception) {
+            } catch (_: Exception) {
                 builder.setSmallIcon(context.applicationInfo.icon)
             }
 
@@ -333,7 +362,7 @@ intent.putExtra("io.fyno.kotlin_sdk.notificationIntents.extras", extras.toString
                                 builder.setLargeIcon(icon)
                             }
                         }
-                    } catch (error: Exception) {
+                    } catch (_: Exception) {
                         Logger.i(TAG, "showNotification: Image download failed")
                     }
 
@@ -355,10 +384,10 @@ intent.putExtra("io.fyno.kotlin_sdk.notificationIntents.extras", extras.toString
             try {
                 notification.callback?.let {
                     builder.setContentIntent(createOnClickIntent(context, id, it, notification.action, notificationModel.additional_data))
-                    builder.setDeleteIntent(createOnDismissedIntent(context, id, it))
+                    builder.setDeleteIntent(createOnDismissedIntent(context, id, it, notification.additional_data))
                 }
             } catch (e: Exception) {
-                Logger.d("notification", "setBasicVo", e)
+                Logger.d("notification", "setBasicVo")
             }
 
             notificationModel.template?.let { setStyle(context, it, builder, notificationModel) }
@@ -375,13 +404,13 @@ intent.putExtra("io.fyno.kotlin_sdk.notificationIntents.extras", extras.toString
                         builder.addAction(actionIcon, actionObj.title, actionIntent)
                     }
                 }
-            } catch (e: Exception) {
-                Logger.d("notification", "setNotificationAction", e)
+            } catch (_: Exception) {
+                Logger.d("notification", "setNotificationAction")
             }
             notification.callback?.let { FynoCallback().updateStatus(context,it, MessageStatus.RECEIVED) }
             notificationManager.notify(id, builder.build())
-        } catch (e: Exception) {
-            Logger.d(TAG, "showNotification", e)
+        } catch (_: Exception) {
+            Logger.d(TAG, "showNotification")
         }
     }
 
@@ -420,7 +449,7 @@ intent.putExtra("io.fyno.kotlin_sdk.notificationIntents.extras", extras.toString
             try {
                 val networkBigPicture: Bitmap = Glide.with(context).asBitmap().apply(RequestOptions().encodeFormat(Bitmap.CompressFormat.JPEG).encodeQuality(50)).load(it).submit().get()
                 pictureStyle.bigPicture(networkBigPicture)
-            } catch (error: Exception) {
+            } catch (_: Exception) {
                 Logger.d(TAG, "showNotification: Image download failed")
             }
         }
@@ -428,7 +457,7 @@ intent.putExtra("io.fyno.kotlin_sdk.notificationIntents.extras", extras.toString
             try {
                 val networkBigPicture: Bitmap = Glide.with(context).asBitmap().apply(RequestOptions().encodeFormat(Bitmap.CompressFormat.JPEG).encodeQuality(50)).load(it).submit().get()
                 pictureStyle.bigLargeIcon(networkBigPicture)
-            } catch (error: Exception) {
+            } catch (_: Exception) {
                 Logger.d(TAG, "showNotification: Image download failed")
             }
         }
@@ -469,11 +498,31 @@ intent.putExtra("io.fyno.kotlin_sdk.notificationIntents.extras", extras.toString
 
     private fun String?.toNotificationObject(): JSONObject {
         return try {
-            if (isNullOrBlank())
+            if (isNullOrBlank()) {
+                Logger.w(TAG, "toNotificationObject: Input string is null or blank")
                 return JSONObject()
-            return JSONObject(this.replace("\\n","").replace("\\\\","\\"))
-        } catch (e: Exception) {
-            Log.e(TAG, "toNotificationObject: Error while converting notification string to object", e );
+            }
+
+            // Clean up unnecessary escape characters
+            val cleanedString = this.replace("\\n", "")
+
+            // Convert to JSONObject
+            val jsonObject = JSONObject(cleanedString)
+
+            // Handle nested `additional_data` field if present
+            if (jsonObject.has("additional_data")) {
+                val additionalDataString = jsonObject.getString("additional_data")
+                try {
+                    val additionalDataJson = JSONObject(additionalDataString)
+                    jsonObject.put("additional_data", additionalDataJson) // Replace string with JSON object
+                } catch (_: Exception) {
+                    Logger.w(TAG, "toNotificationObject: Failed to parse nested additional_data JSON")
+                }
+            }
+
+            jsonObject
+        } catch (_: Exception) {
+            Logger.w(TAG, "toNotificationObject: Error while converting notification string to JSON object")
             JSONObject()
         }
     }
@@ -525,10 +574,8 @@ intent.putExtra("io.fyno.kotlin_sdk.notificationIntents.extras", extras.toString
         soundFile = soundFile.substringBeforeLast(".")
         context.resources.getIdentifier(soundFile, "raw", context.packageName)
 
-        return Uri.parse(
-            ContentResolver.SCHEME_ANDROID_RESOURCE + "://" + context
-                .packageName + "/raw/" + soundFile
-        )
+        return (ContentResolver.SCHEME_ANDROID_RESOURCE + "://" + context
+            .packageName + "/raw/" + soundFile).toUri()
     }
     private const val TAG = "Fyno_Notification"
 }

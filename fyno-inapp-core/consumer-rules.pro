@@ -1,0 +1,3 @@
+-keep class io.fyno.inapp.model.** { *; }
+-keepclassmembers class io.fyno.inapp.model.** { *; }
+-dontwarn org.slf4j.**

@@ -32,3 +32,6 @@ hs_err_pid*.log
 
 # macOS
 **/.DS_Store
+
+# Module build outputs
+**/build/

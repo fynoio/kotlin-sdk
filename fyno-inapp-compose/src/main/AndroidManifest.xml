@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <!-- Declared by the SDK so host apps need no manifest changes. -->
+        <activity
+            android:name="io.fyno.inapp.compose.FynoNotificationCenterActivity"
+            android:exported="false"
+            android:label="Notifications"
+            android:theme="@style/Theme.FynoNotificationCenter"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode" />
+    </application>
+</manifest>

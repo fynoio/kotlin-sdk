@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Inbox cache must never leave the device via backup or device transfer. -->
+<data-extraction-rules>
+    <cloud-backup><exclude domain="file" path="fyno-inapp" /></cloud-backup>
+    <device-transfer><exclude domain="file" path="fyno-inapp" /></device-transfer>
+</data-extraction-rules>

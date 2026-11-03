@@ -5,20 +5,17 @@ plugins {
 }
 
 android {
-    namespace 'io.fyno.kotlin_core'
+    namespace "io.fyno.kotlin_sdk"
     compileSdk 33
-
     defaultConfig {
         minSdk 21
-
-        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
-        consumerProguardFiles "consumer-rules.pro"
     }
-
+    buildFeatures {
+        buildConfig true
+    }
     buildTypes {
         release {
             minifyEnabled false
-            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }
     compileOptions {
@@ -28,26 +25,35 @@ android {
     kotlinOptions {
         jvmTarget = '1.8'
     }
+    publishing {
+        singleVariant('release') {
+            withSourcesJar()
+            withJavadocJar()
+        }
+    }
 }
 
 dependencies {
-
-    implementation 'androidx.core:core-ktx:1.10.1'
+    // versions match the published 2.5.0 pom
+    implementation 'org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.6.21'
+    implementation 'androidx.core:core-ktx:1.7.0'
     implementation 'androidx.appcompat:appcompat:1.6.1'
     implementation 'com.google.android.material:material:1.9.0'
-    implementation 'io.fyno.kotlin-sdk:core:1.0.14'
-    implementation 'io.fyno.kotlin-sdk:pushlibrary:1.0.16'
-    implementation 'io.fyno.kotlin-sdk:callback:1.0.6'
-//    implementation project(path: ':fyno-kotlin-push')
-//    implementation project(path: ':fyno-kotlin-core')
-//    implementation project(path: ':fyno-kotlin-callback')
-    testImplementation 'junit:junit:4.13.2'
-    androidTestImplementation 'androidx.test.ext:junit:1.1.5'
-    androidTestImplementation 'androidx.test.espresso:espresso-core:3.5.1'
-    implementation 'org.jetbrains.kotlin:kotlin-reflect:1.8.22'
-//    implementation("io.sentry:sentry-android:6.32.0")
-
+    api project(':fyno-kotlin-core')
+    api project(':fyno-kotlin-push')
+    api project(':fyno-kotlin-callback')
+    implementation 'org.jetbrains.kotlin:kotlin-reflect:1.6.21'
 }
 
-
-apply from:'maven-push.gradle'
+afterEvaluate {
+    publishing {
+        publications {
+            release(MavenPublication) {
+                from components.release
+                groupId = 'io.fyno.kotlin-sdk'
+                artifactId = 'kotlin-sdk'
+                version = '2.5.0'
+            }
+        }
+    }
+}

@@ -1,22 +1,20 @@
 package io.fyno.pushlibrary.notificationIntents
 
 import android.app.NotificationManager
-import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
 import android.os.Bundle
 import androidx.appcompat.app.AppCompatActivity
 import io.fyno.callback.FynoCallback
 import io.fyno.core.FynoCore
 import io.fyno.callback.models.MessageStatus
+import io.fyno.core.RequestHandler
 import io.fyno.core.utils.Logger
-import kotlinx.coroutines.CoroutineScope
+import io.fyno.pushlibrary.firebase.FcmHandlerService
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
-
+import androidx.core.net.toUri
 
 
 class NotificationActionClickActivity : AppCompatActivity() {
@@ -28,17 +26,37 @@ class NotificationActionClickActivity : AppCompatActivity() {
             super.onCreate(savedInstanceState)
             val launchintent = handleActionClick()
             intent.getStringExtra("io.fyno.kotlin_sdk.notificationIntents.extras")
-                ?.let { launchintent?.putExtra("io.fyno.pushlibrary.notification.payload", it) }
+                ?.let {
+                    launchintent?.putExtra("io.fyno.pushlibrary.notification.payload", it)
+                    FcmHandlerService.getInstance()::fynoCallback.let {it1->
+                        try {
+                            FcmHandlerService.getInstance().fynoCallback.onNotificationClicked(it)
+                        } catch (_: java.lang.Exception){
+                            Logger.w("FynoSDK", "Push events are not available")
+                        }
+                    }
+                }
             startActivity(launchintent)
             val cintent = Intent()
             cintent.action = ACTION_NOTIFICATIONACTION_CLICK
             cintent.putExtra("io.fyno.pushlibrary.notification.action", "action_clicked")
             cintent.putExtra("io.fyno.pushlibrary.notification.intent", intent.toString())
-            cintent.component = null
+
+            launchintent?.getStringExtra("io.fyno.kotlin_sdk.notificationIntents.extras")
+                ?.let {
+                    cintent.putExtra("io.fyno.pushlibrary.notification.payload", it)
+                    FcmHandlerService.getInstance()::fynoCallback.let { it1->
+                        try {
+                            FcmHandlerService.getInstance().fynoCallback.onNotificationClicked(it)
+                        } catch (_: java.lang.Exception){
+                            Logger.w("FynoSDK", "Push events are not available")
+                        }
+                    }
+                }
             sendBroadcast(cintent)
             finish()
         }catch(e:Exception) {
-            Logger.e("${FynoCore.TAG}-NotificationActionClick", e.message.toString(),e)
+            Logger.w("${FynoCore.TAG}-NotificationActionClick", e.message.toString())
         }
     }
 
@@ -51,7 +69,7 @@ class NotificationActionClickActivity : AppCompatActivity() {
         Logger.d("${FynoCore.TAG}-NotificationActionClick", "onReceive: $callback")
 
         callback?.let {
-            runBlocking(Dispatchers.IO) {
+            runBlocking(Dispatchers.IO + RequestHandler.exceptionHandler) {
                 FynoCallback().updateStatus(
                     applicationContext,
                     it,
@@ -65,8 +83,10 @@ class NotificationActionClickActivity : AppCompatActivity() {
 
         action?.let {
             newIntent = when {
-                it.startsWith("http://") or it.startsWith("https://") -> Intent(Intent.ACTION_VIEW, Uri.parse(it))
-                it.startsWith("www.") -> Intent(Intent.ACTION_VIEW, Uri.parse("https://$it"))
+                it.startsWith("http://") or it.startsWith("https://") -> Intent(Intent.ACTION_VIEW,
+                    it.toUri())
+                it.startsWith("www.") -> Intent(Intent.ACTION_VIEW, "https://$it".toUri())
+                it.contains("://") -> Intent(Intent.ACTION_VIEW, it.toUri())
                 else -> {
                     try {
                         Intent(this, Class.forName(it))

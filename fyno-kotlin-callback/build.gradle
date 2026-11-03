@@ -5,21 +5,17 @@ plugins {
 }
 
 android {
-    namespace 'io.fyno.callback'
+    namespace "io.fyno.callback"
     compileSdk 33
-
     defaultConfig {
         minSdk 21
-        targetSdk 33
-
-        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
-        consumerProguardFiles "consumer-rules.pro"
     }
-
+    buildFeatures {
+        buildConfig true
+    }
     buildTypes {
         release {
             minifyEnabled false
-            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }
     compileOptions {
@@ -29,31 +25,33 @@ android {
     kotlinOptions {
         jvmTarget = '1.8'
     }
+    publishing {
+        singleVariant('release') {
+            withSourcesJar()
+            withJavadocJar()
+        }
+    }
 }
 
 dependencies {
-
-    implementation 'androidx.core:core-ktx:1.10.1'
-    implementation 'androidx.appcompat:appcompat:1.6.1'
-    implementation 'com.google.android.material:material:1.9.0'
-    implementation 'io.fyno.kotlin-sdk:core:1.0.14'
-//    implementation project(path: ':fyno-kotlin-core')
-    testImplementation 'junit:junit:4.13.2'
-    androidTestImplementation 'androidx.test.ext:junit:1.1.5'
-    androidTestImplementation 'androidx.test.espresso:espresso-core:3.5.1'
-    implementation 'org.jetbrains.kotlin:kotlin-reflect:1.8.22'
+    // versions match the published 2.5.0 pom
+    implementation 'org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.6.21'
+    implementation 'androidx.core:core-ktx:1.7.0'
+    implementation 'androidx.appcompat:appcompat:1.4.0'
+    implementation 'com.google.android.material:material:1.4.0'
+    implementation project(':fyno-kotlin-core')
+    implementation 'org.jetbrains.kotlin:kotlin-reflect:1.6.21'
 }
-//afterEvaluate {
-//    publishing {
-//        publications {
-//            release(MavenPublication) {
-//                from components.release
-//                groupId = 'io.fyno'
-//                artifactId = 'callback'
-//                version = '1.0.0'
-//            }
-//        }
-//    }
-//}
 
-apply from:'maven-push.gradle'
+afterEvaluate {
+    publishing {
+        publications {
+            release(MavenPublication) {
+                from components.release
+                groupId = 'io.fyno.kotlin-sdk'
+                artifactId = 'callback'
+                version = '2.5.0'
+            }
+        }
+    }
+}

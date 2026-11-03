@@ -2,10 +2,7 @@ package io.fyno.pushlibrary
 
 import android.app.Service
 import android.content.Intent
-import android.content.IntentFilter
-import android.os.Build
 import android.os.IBinder
-import androidx.annotation.RequiresApi
 
 class FynoCallbackService: Service() {
     override fun onBind(intent: Intent?): IBinder? {

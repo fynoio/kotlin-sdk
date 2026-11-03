@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.FynoNotificationCenter" parent="android:Theme.Material.NoActionBar">
+        <!-- Matches FynoTokens.BackgroundDark. -->
+        <item name="android:windowBackground">#FF0B1120</item>
+    </style>
+</resources>

@@ -1,8 +1,16 @@
-rootProject.name = "WeatherApp"
+pluginManagement {
+    repositories { google(); mavenCentral(); gradlePluginPortal() }
+}
+dependencyResolutionManagement {
+    repositories { google(); mavenCentral(); maven { url 'https://jitpack.io' } }
+}
+rootProject.name = "FynoSdk"
 include ':app'
 include ':fyno-kotlin-core'
 include ':fyno-kotlin-push'
 include ':fyno-kotlin-sdk'
 include ':fyno-kotlin-callback'
 include ':java-sdk'
-include ':fyno-kotlin-inapp'
+include ':fyno-inapp-core'
+include ':fyno-inapp-compose'
+include ':fyno-inapp-sample'

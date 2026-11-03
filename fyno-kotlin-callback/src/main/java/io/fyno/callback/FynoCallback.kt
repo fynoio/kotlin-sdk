@@ -5,10 +5,6 @@ import android.os.Build
 import io.fyno.callback.models.MessageStatus
 import io.fyno.core.RequestHandler
 import io.fyno.core.utils.Logger
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
 import java.time.*
 import java.time.format.*
@@ -17,12 +13,10 @@ import java.util.*
 class FynoCallback {
     private val TAG = "FYNO_CALLBACK"
 
+    /** Stores the callback on the device first, so it survives crashes and being offline, then sends it. */
     fun updateStatus(context: Context, callback_url: String, status: MessageStatus, action: JSONObject? = JSONObject("{}")) {
         try {
-            val deviceState = JSONObject()
-            val message = JSONObject()
-            val callbackObject = callback_url.split("?").toTypedArray()
-            deviceState.apply {
+            val deviceState = JSONObject().apply {
                 put("brand", Build.BRAND)
                 put("deviceName", Build.DEVICE)
                 put("deviceClass", "")
@@ -30,10 +24,8 @@ class FynoCallback {
                 put("deviceModel", Build.MODEL)
                 put("OsVersion", Build.VERSION.SDK_INT)
             }
-
-            if (action?.length()!! > 0) {
-                message.put("action", action)
-            }
+            val message = JSONObject()
+            if (action != null && action.length() > 0) message.put("action", action)
             message.put("deviceDetails", deviceState)
 
             val formattedDate = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -47,16 +39,11 @@ class FynoCallback {
                 put("eventType", "Delivery")
                 put("timestamp", "$status at $formattedDate")
                 put("message", message)
-                put("dlr_params", callbackObject[1])
+                put("dlr_params", callback_url.substringAfter('?', ""))
             }
-
-            runBlocking {
-                CoroutineScope(Dispatchers.IO).launch {
-                    RequestHandler.requestPOST(callback_url, postDataParams, context = context)
-                }
-            }
+            RequestHandler.enqueue(callback_url, postDataParams, "POST", context, callback = true)
         } catch (e: Exception) {
-            Logger.w(TAG, "Unable to update message delivery status for url: $callback_url", e)
+            Logger.w(TAG, "Unable to update message delivery status: ${e.message}")
         }
     }
 }

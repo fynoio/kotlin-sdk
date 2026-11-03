@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Compose supplies the real theming. This platform theme only sets the
+         window background, so there is no light flash before the first frame.
+         DeviceDefault.DayNight needs API 29; minSdk here is 23, so light is the
+         base and values-night supplies the dark window background. -->
+    <style name="Theme.FynoNotificationCenter" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">#FFFFFFFF</item>
+    </style>
+</resources>

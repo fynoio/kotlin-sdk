@@ -6,10 +6,10 @@ import android.content.Intent
 import io.fyno.callback.FynoCallback
 import io.fyno.callback.models.MessageStatus
 import io.fyno.core.FynoCore
+import io.fyno.core.RequestHandler
 import io.fyno.core.utils.Logger
-import kotlinx.coroutines.CoroutineScope
+import io.fyno.pushlibrary.firebase.FcmHandlerService
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 
 class NotificationDismissedReceiver : BroadcastReceiver() {
@@ -17,19 +17,30 @@ class NotificationDismissedReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         try {
             val callback = intent.extras!!.getString("io.fyno.kotlin_sdk.notificationIntents.notificationDismissedReceiver.callback")
+            intent.extras!!.getInt("io.fyno.kotlin_sdk.notificationIntents.notificationDismissedReceiver.notificationId")
+            val payload = intent.extras!!.getString("io.fyno.kotlin_sdk.notificationIntents.notificationDismissedReceiver.extras")
             Logger.d("NotificationDismissed", "onReceive: $callback")
             if (callback != null) {
-                runBlocking(Dispatchers.IO) {
+                runBlocking(Dispatchers.IO + RequestHandler.exceptionHandler) {
                     FynoCallback().updateStatus(context, callback, MessageStatus.DISMISSED)
                 }
             }
             val cintent = Intent()
             cintent.action = ACTION_DISMISSED_CLICK
             cintent.putExtra("io.fyno.pushlibrary.notification.action", "dismissed")
-            cintent.component = null
+            cintent.putExtra("io.fyno.pushlibrary.notification.payload", payload)
+            FcmHandlerService.getInstance()::fynoCallback.let {it1->
+                try {
+                    if (payload != null) {
+                        FcmHandlerService.getInstance().fynoCallback.onNotificationDismissed(payload)
+                    }
+                } catch (_:Exception){
+                    Logger.w("FynoSDK", "Push events are not available")
+                }
+            }
             context.applicationContext.sendBroadcast(cintent)
         }catch (e:Exception){
-            Logger.e("${FynoCore.TAG}-PushDismissed", e.message.toString(),e)
+            Logger.w("${FynoCore.TAG}-PushDismissed", e.message.toString())
         }
 
     }

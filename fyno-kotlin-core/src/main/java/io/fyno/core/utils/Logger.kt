@@ -11,9 +11,14 @@ enum class LogLevel(val num: Int) {
     OFF(Int.MAX_VALUE)
 }
 
-public object Logger {
-    var Level = LogLevel.VERBOSE
-
+object Logger {
+    var Level = LogLevel.INFO
+    fun v(tag: String, message: String) {
+        if (Level <= LogLevel.VERBOSE) {
+            Log.v(tag, message)
+            LoggerHelper().logInfo(tag, message)
+        }
+    }
     fun i(tag: String, message: String) {
         if (Level <= LogLevel.INFO) {
             Log.i(tag, message)
@@ -21,22 +26,22 @@ public object Logger {
         }
     }
 
-    fun w(tag: String, message: String, throwable: Throwable? = null) {
+    fun w(tag: String, message: String) {
         if (Level <= LogLevel.ERROR) {
-            Log.d(tag, message+throwable)
+            Log.i(tag, message)
             LoggerHelper().logWarning(tag, message)
         }
     }
 
     fun e(tag: String, message: String, throwable: Throwable) {
         if (Level <= LogLevel.ERROR) {
-            Log.e(tag, message, throwable)
+            Log.w(tag, message, throwable)
             LoggerHelper().logError(tag, message,throwable)
 //            Sentry.captureException(Exception("$tag: $message"))
         }
     }
 
-    fun d(tag: String, message: String, throwable: Throwable? = null) {
+    fun d(tag: String, message: String) {
         if (Level <= LogLevel.DEBUG) {
             Log.d(tag, message)
             LoggerHelper().logDebug(tag, message)
