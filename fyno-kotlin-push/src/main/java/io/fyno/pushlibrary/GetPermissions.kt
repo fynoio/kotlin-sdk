@@ -48,9 +48,6 @@ class GetPermissions : AppCompatActivity() {
             FynoUser.getFcmToken()?.let {
                 FynoUser.setFcmToken(it)
             }
-            FynoUser.getMiToken()?.let {
-                FynoUser.setMiToken(it)
-            }
         }
     }
 }

@@ -43,8 +43,6 @@ dependencies {
     implementation 'com.github.bumptech.glide:glide:4.15.1'
     implementation 'io.socket:socket.io-client:2.1.0'
     implementation 'org.jetbrains.kotlin:kotlin-reflect:1.6.21'
-    // Xiaomi MiPush SDK is not on Maven; consumers add it themselves (versions assumed 5.1.1-G, see libs/)
-    compileOnly fileTree(include: ['*.jar', '*.aar'], dir: 'libs')
 }
 
 afterEvaluate {

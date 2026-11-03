@@ -292,6 +292,9 @@ class SQLDataHelper(private val context: Context?) :
     companion object {
         @Volatile private var instance: SQLDataHelper? = null
 
+        /** Test-only: drops the process-wide instance so each test gets a fresh database. */
+        internal fun resetForTests() = synchronized(this) { instance?.close(); instance = null }
+
         /** One helper (one connection) per process; never close it. */
         fun get(context: Context?): SQLDataHelper = instance ?: synchronized(this) {
             instance ?: SQLDataHelper(context?.applicationContext).also { instance = it }

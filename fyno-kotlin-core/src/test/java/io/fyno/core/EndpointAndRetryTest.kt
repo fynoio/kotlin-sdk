@@ -30,3 +30,13 @@ class EndpointAndRetryTest {
         assertFalse(FynoCore.isValidBaseUrl("not a url"))
     }
 }
+
+class BackoffTest {
+    @Test fun backoffGrowsAndIsCapped() {
+        repeat(20) {
+            assertTrue(RequestHandler.backoffMillis(0) in 500..1000)
+            assertTrue(RequestHandler.backoffMillis(1) in 1000..2000)
+            assertTrue(RequestHandler.backoffMillis(30) <= 30_000)
+        }
+    }
+}

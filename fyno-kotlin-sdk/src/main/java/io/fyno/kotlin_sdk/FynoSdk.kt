@@ -8,7 +8,6 @@ import io.fyno.core.FynoCore
 import io.fyno.core.RequestHandler
 import io.fyno.core.utils.LogLevel
 import io.fyno.pushlibrary.FynoPush
-import io.fyno.pushlibrary.models.PushRegion
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.asCoroutineDispatcher
@@ -38,12 +37,8 @@ public object FynoSdk {
         FynoCallback().updateStatus(context.applicationContext, callback_url, status)
     }
 
-    fun registerPush(
-        xiaomiApplicationId: String? = "",
-        xiaomiApplicationKey: String? = "",
-        pushRegion: PushRegion? = PushRegion.INDIA,
-    ) {
-        ops.launch { FynoPush().registerPush(xiaomiApplicationId, xiaomiApplicationKey, pushRegion) }
+    fun registerPush() {
+        ops.launch { FynoPush().registerPush() }
     }
 
     fun registerInapp(integrationId: String) {

@@ -195,7 +195,6 @@ class FynoCore {
         private fun deleteTokensFrom(profile: String) {
             val tokens = JSONArray()
             FynoUser.getFcmToken()?.takeIf { it.isNotEmpty() }?.let { tokens.put("fcm_token:$it") }
-            FynoUser.getMiToken()?.takeIf { it.isNotEmpty() }?.let { tokens.put("mi_token:$it") }
             if (tokens.length() > 0) send("delete_channel", JSONObject().put("push", tokens), profile = profile)
         }
 

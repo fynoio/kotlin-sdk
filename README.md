@@ -13,10 +13,6 @@ Fyno Android SDK handles push amplification, notification customization, and tra
 
     Setup Firebase and create application in Firebase Console. Please refer [FCM Documentation](https://docs.fyno.io/docs/push-fcm) for more details
 
-### 1.2 Xiaomi Setup:
-
-    Setup _Xiaomi Developer Account_ and create application in Xiaomi push console. Please refer [Mi Push Documentation](https://docs.fyno.io/docs/push-mi-push) for more details.
-
 ### 2. Configuration
 
     Configure Fyno Push provider in [Fyno App](https://app.fyno.io/integrations)
@@ -62,7 +58,7 @@ class MyApplication : Application() {
 FynoSdk.initialize(context, Workspace_Id, Api_Key)
 
 //Register for push
-FynoSdk.registerPush("Xiaomi_App_Id", "Xiaomi_App_Key", "Xiaomi_Push_Region", "Fyno_Integration_Id")
+FynoSdk.registerPush()
 
 //Identify user on login
 FynoSdk.identify("Distinct_Id")
@@ -146,13 +142,10 @@ Download the google-services.json from Firebase console and place it in the root
 Fyno Push SDK is responsible for handling push rendering and push amplification.
 <br/> 1. To initilize Fyno Push you are required to use `FynoCore` you have to call `FynoCore.initilize(this, "WSID", "APIKEY")`
 <br/> 2. To initilize push call `FynoPush.registerPush` method
-<br/> 2.1 Push Amplification: To make use of push amplification Follow [Mi Push Documentation](https://docs.fyno.io/docs/push-mi-push) to implement Xiaomi push
 
 ```
 //register push
-FynoPush.registerPush("Xiaomi_App_Id", "Xiaomi_App_Key", "Xiaomi_Push_Region", "Fyno_Integration_Id")
-//register push without amplification
-FynoPush.registerFcm("Fyno_Integration_id")
+FynoPush().registerPush()
 ```
 
 ## Fyno Callback
@@ -180,7 +173,15 @@ above method required 2 required parameters and 1 optional parameter
 
 ```
 //register push
-FynoPush.registerPush("Xiaomi_App_Id", "Xiaomi_App_Key", "Xiaomi_Push_Region", "Fyno_Integration_Id")
-//register push without amplification
-FynoPush.registerFcm("Fyno_Integration_id")
+FynoPush().registerPush()
 ```
+
+## Release testing
+
+Run `./scripts/run-release-tests.sh` before every release. It runs, in order:
+
+1. **Unit suite** (`-Psuite=unit`): endpoint building, retry classification, backoff, SQLite queue behavior.
+2. **E2E suite** (`-Psuite=e2e`, tests in `*.e2e.*` packages): the real SDK against a local HTTPS server. Covers init, identify/merge, outages, 429 retry, permanent 4xx drop, auth headers only to the configured host, https-only base URL, and callbacks before init.
+3. **Release builds** of core, callback, push and sdk, plus the sample app.
+
+It needs JDK 17 (it finds one automatically on macOS). Push rendering and a real device or FCM are not covered.

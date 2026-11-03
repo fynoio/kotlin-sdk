@@ -21,10 +21,8 @@ import androidx.core.text.HtmlCompat
 import com.bumptech.glide.Glide
 import com.bumptech.glide.request.RequestOptions
 import com.google.firebase.messaging.RemoteMessage
-import com.xiaomi.mipush.sdk.MiPushMessage
 import io.fyno.callback.FynoCallback
 import io.fyno.pushlibrary.firebase.FcmHandlerService
-import io.fyno.pushlibrary.mipush.MiPushHelper
 import io.fyno.callback.models.MessageStatus
 import io.fyno.pushlibrary.notification.*
 import io.fyno.pushlibrary.notificationIntents.NotificationActionClickActivity
@@ -209,14 +207,6 @@ intent.putExtra("io.fyno.kotlin_sdk.notificationIntents.extras", extras.toString
             showNotification(context.applicationContext, remoteMessage, FynoConstants.PUSH_VENDOR_FCM)
         } catch (e: Exception) {
             Logger.w(FcmHandlerService.TAG, "Push exception")
-        }
-    }
-
-    fun renderXiaomiMessage( context: Context, miPushMessage: RawMessage) {
-        try {
-            showNotification(context.applicationContext, miPushMessage, FynoConstants.PUSH_VENDOR_XIAOMI)
-        } catch (_: Exception) {
-            Logger.w(MiPushHelper.TAG, "Push exception")
         }
     }
 
@@ -490,11 +480,6 @@ intent.putExtra("io.fyno.kotlin_sdk.notificationIntents.extras", extras.toString
         return payload.createNotification()
     }
 
-    fun MiPushMessage.rawMessage(): RawMessage {
-        val payload = JSONObject(content).getString("fyno_push")
-        return payload.createNotification()
-    }
-
 
     private fun String?.toNotificationObject(): JSONObject {
         return try {
@@ -558,10 +543,6 @@ intent.putExtra("io.fyno.kotlin_sdk.notificationIntents.extras", extras.toString
 
     fun RemoteMessage?.isFynoMessage(): Boolean {
         return this?.data?.containsKey("fyno_push") ?: false
-    }
-
-    fun MiPushMessage?.isFynoMessage(): Boolean {
-        return this?.content?.toNotificationObject()?.has("fyno_push") ?: false
     }
 
     @SuppressLint("DiscouragedApi")

@@ -25,6 +25,20 @@ android {
     kotlinOptions {
         jvmTarget = '1.8'
     }
+
+    testOptions {
+        unitTests {
+            includeAndroidResources = true
+            // -Psuite=unit runs everything except e2e; -Psuite=e2e runs only the *.e2e.* tests.
+            all {
+                jvmArgs '--add-opens=java.base/java.net=ALL-UNNAMED' // lets tests enable PATCH, see FynoCoreTestSupport
+                def suite = project.findProperty('suite')
+                filter.failOnNoMatchingTests = false
+                if (suite == 'e2e') filter.includeTestsMatching('*.e2e.*')
+                else if (suite == 'unit') filter.excludeTestsMatching('*.e2e.*')
+            }
+        }
+    }
     publishing {
         singleVariant('release') {
             withSourcesJar()
@@ -41,6 +55,10 @@ dependencies {
     implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3'
     implementation 'androidx.work:work-runtime-ktx:2.8.1'
     testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.robolectric:robolectric:4.14.1'
+    testImplementation 'androidx.test:core:1.5.0'
+    testImplementation 'com.squareup.okhttp3:mockwebserver:4.12.0'
+    testImplementation 'com.squareup.okhttp3:okhttp-tls:4.12.0'
 }
 
 afterEvaluate {

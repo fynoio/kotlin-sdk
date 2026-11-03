@@ -29,7 +29,6 @@ object FynoUser {
     /** Re-sends stored push tokens, e.g. after a token arrived before the profile existed. */
     internal fun syncTokens() {
         getFcmToken()?.takeIf { it.isNotEmpty() }?.let { updatePush("fcm_token", it) }
-        getMiToken()?.takeIf { it.isNotEmpty() }?.let { updatePush("mi_token", it) }
     }
 
     private fun updateInapp(token: String, integrationId: String) {
@@ -50,14 +49,6 @@ object FynoUser {
         return FynoContextCreator.sqlDataHelper?.getConfigByKey("fyno_${tokenType}_token")?.value
     }
 
-    private fun getIntegrationId(tokenType: String): String {
-        return when (tokenType) {
-            "fcm_token" -> getFcmIntegration()
-            "mi_token" -> getMiIntegration()
-            else -> ""
-        }
-    }
-
     fun identify(distinctId: String) {
         FynoContextCreator.sqlDataHelper?.insertConfigByKey(Config(key = "fyno_distinct_id", value = distinctId))
     }
@@ -74,14 +65,6 @@ object FynoUser {
 
     fun getFcmToken(): String? {
         return getToken("fcm_token")
-    }
-
-    fun setMiToken(token: String) {
-        updatePush("mi_token", token)
-    }
-
-    fun getMiToken(): String? {
-        return getToken("mi_token")
     }
 
     fun setApnsToken(token: String) {
@@ -138,14 +121,6 @@ object FynoUser {
 
     fun getFcmIntegration(): String {
         return FynoContextCreator.sqlDataHelper?.getConfigByKey("fyno_fcm_integration_id")?.value ?: ""
-    }
-
-    fun setMiIntegration(integrationId: String) {
-        FynoContextCreator.sqlDataHelper?.insertConfigByKey(Config(key = "fyno_mi_integration_id", value = integrationId))
-    }
-
-    fun getMiIntegration(): String {
-        return FynoContextCreator.sqlDataHelper?.getConfigByKey("fyno_mi_integration_id")?.value ?: ""
     }
 
     fun setBaseUrl(baseUrl: String) {
