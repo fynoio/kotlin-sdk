@@ -60,8 +60,8 @@ class QueueStorageTest {
 
     @Test fun configRoundTripAndBaseUrlDefault() {
         FynoCoreTestSupport.attach(ApplicationProvider.getApplicationContext())
-        assertEquals("https://api.fyno.io/v2", FynoUser.getBaseUrl())
-        FynoUser.setBaseUrl("https://fyno.corp.example/v2")
-        assertEquals("https://fyno.corp.example/v2", FynoUser.getBaseUrl())
+        assertEquals("https://api.fyno.io/v1", FynoUser.getBaseUrl())
+        FynoUser.setBaseUrl("https://fyno.corp.example/v1")
+        assertEquals("https://fyno.corp.example/v1", FynoUser.getBaseUrl())
     }
 }

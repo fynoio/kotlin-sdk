@@ -63,6 +63,10 @@ class FynoInApp internal constructor(
      * page 1 forever and `loadNext()` would re-request page 2 indefinitely.
      */
     private val lastRequestedPage = java.util.concurrent.atomic.AtomicInteger(1)
+    /** True from deleteAllMessages() until the server confirms (empty page) or fails. */
+    @Volatile private var awaitingDeleteAll = false
+    /** get:messages replies requested before a delete-all: they describe the old inbox and must not resurrect it. */
+    private val staleReplies = java.util.concurrent.atomic.AtomicInteger(0)
     private var backgroundJob: Job? = null
     private var firstPageFallbackJob: Job? = null
     @Volatile private var isReset = false
@@ -210,6 +214,8 @@ class FynoInApp internal constructor(
     }
 
     fun deleteAllMessages() {
+        awaitingDeleteAll = true
+        staleReplies.addAndGet(pendingPageRequests.getAndSet(0))
         dispatchAsync(InAppAction.AllDeleted)
         emit(Outbound.MARK_ALL_DELETE)
     }
@@ -257,6 +263,9 @@ class FynoInApp internal constructor(
                     // Allow the next connection to resync from page 1.
                     firstPageRequested.set(false)
                     pendingPageRequests.set(0)
+                    staleReplies.set(0)
+                    // Unconfirmed delete-all: the page-1 resync on reconnect shows what the server kept.
+                    awaitingDeleteAll = false
                     firstPageFallbackJob?.cancel()
                     // "io server disconnect" means the server kicked us: that is not
                     // a normal close and the host app should be able to see it.
@@ -272,6 +281,8 @@ class FynoInApp internal constructor(
         }
 
         transport.onEmitDropped { event ->
+            // Never reached the server; the reconnect resync restores the inbox.
+            if (event == Outbound.MARK_ALL_DELETE) awaitingDeleteAll = false
             if (event == Outbound.GET_MESSAGES) {
                 // No reply is coming; leaving this armed would make the next
                 // unsolicited broadcast look like a response and replace the list.
@@ -301,7 +312,20 @@ class FynoInApp internal constructor(
             }
         }
 
-        val pageHandler: (JSONObject) -> Unit = { o ->
+        val pageHandler: (JSONObject) -> Unit = handler@{ o ->
+            // The server answers markAll:delete by broadcasting an empty page to every
+            // session of this user. A merge would never remove anything, so apply it
+            // as a delete-all - without consuming a pending get:messages slot.
+            if (isDeleteAllBroadcast(o) && (awaitingDeleteAll || pendingPageRequests.get() == 0)) {
+                awaitingDeleteAll = false
+                FynoLog.d("delete-all confirmed by server")
+                dispatchAsync(InAppAction.AllDeleted)
+                return@handler
+            }
+            if (staleReplies.getAndUpdate { (it - 1).coerceAtLeast(0) } > 0) {
+                FynoLog.d("dropping a page requested before delete-all")
+                return@handler
+            }
             // Was this a reply to a get:messages we sent, or an unsolicited
             // broadcast (e.g. the server's answer to markAll:read)?
             val solicited = pendingPageRequests.getAndUpdate { (it - 1).coerceAtLeast(0) } > 0
@@ -352,6 +376,11 @@ class FynoInApp internal constructor(
             dispatchAsync(InAppAction.LastSeenUpdated(o.optBoolean("hasUnseen", false)))
         }
         transport.on(Inbound.MESSAGES_ERROR) { o ->
+            if (awaitingDeleteAll) {
+                // markAll:delete failed server-side: undo the optimistic clear.
+                awaitingDeleteAll = false
+                requestPage(1)
+            }
             emitError(SocketPayloadMapper.error(o, ErrorType.SERVER, Inbound.MESSAGES_ERROR))
         }
         transport.on(Inbound.STATUS_UPDATE_ERROR) { o ->
@@ -401,6 +430,15 @@ class FynoInApp internal constructor(
         // the server answered with an empty page every time.
         tagOverride?.let { payload.put("filter", it) }
         emit(Outbound.GET_MESSAGES, payload)
+    }
+
+    /** Requires an explicit zero total, so a payload the mapper cannot read never wipes the inbox. */
+    private fun isDeleteAllBroadcast(o: JSONObject): Boolean {
+        val body = o.optJSONObject("messages") ?: o
+        val list = body.optJSONArray("messages") ?: o.optJSONArray("messages")
+        return list != null && list.length() == 0 &&
+            (body.optInt("total", -1) == 0 || body.optInt("totalCount", -1) == 0) &&
+            o.optString("filter", "all") == "all" && o.optInt("page", 1) == 1
     }
 
     private fun idPayload(id: String) = JSONObject().put("messageId", id).put("msg_id", id)

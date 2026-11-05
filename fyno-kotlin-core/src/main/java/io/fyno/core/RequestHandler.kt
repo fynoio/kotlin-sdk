@@ -41,8 +41,9 @@ object RequestHandler {
     private const val MAX_ATTEMPTS = 3
     private const val MAX_BACKOFF_MS = 30_000.0
     private val drainLock = Mutex()
-    private val profilePath = Regex(".*/track/(test|live)/profile$")
-    private val mergePath = Regex(".*/track/(test|live)/profile/.*/merge/(.*)")
+    private val profilePath = Regex(".*/track/[^/]+/profile$")
+    private val profileInPath = Regex(".*/track/[^/]+/profile/([^/]+).*")
+    private val mergePath = Regex(".*/track/[^/]+/profile/.*/merge/(.*)")
 
     @Volatile private var appContext: Context? = null
 
@@ -158,8 +159,13 @@ object RequestHandler {
             request.postData?.let { conn.outputStream.use { os -> os.write(it.toString().toByteArray()) } }
             val code = conn.responseCode
             Logger.i(TAG, "send: response $code")
-            if (code == 401 && !isCallback && !refreshed && FynoUser.getIdentity().isNotEmpty()) {
-                if (JWTRequestHandler().fetchAndSetJWTToken(FynoUser.getIdentity()).isNullOrEmpty()) return Outcome.RETRY
+            if (code == 401 && !isCallback) {
+                // Refresh the token of the profile this request belongs to; if it is still rejected keep the row for later (never drop on auth).
+                if (refreshed) return Outcome.RETRY
+                val owner = request.postData?.optString("distinct_id")?.takeIf { it.isNotEmpty() }
+                    ?: profileInPath.find(path)?.groups?.get(1)?.value?.let { URLDecoder.decode(it, "UTF-8") }
+                    ?: FynoUser.getIdentity()
+                if (owner.isEmpty() || JWTRequestHandler().fetchAndSetJWTToken(owner).isNullOrEmpty()) return Outcome.RETRY
                 return send(request, isCallback, refreshed = true)
             }
             val outcome = classify(code)
@@ -171,7 +177,7 @@ object RequestHandler {
     }
 
     private fun onSuccess(request: Request, path: String) {
-        mergePath.find(path)?.groups?.get(2)?.value?.let {
+        mergePath.find(path)?.groups?.get(1)?.value?.let {
             val newId = URLDecoder.decode(it, "UTF-8")
             JWTRequestHandler().fetchAndSetJWTToken(newId)
             FynoUser.identify(newId)

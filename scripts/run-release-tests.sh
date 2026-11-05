@@ -14,10 +14,10 @@ MODULES=(:fyno-kotlin-core :fyno-kotlin-callback)
 unit=();  for m in "${MODULES[@]}"; do unit+=("$m:testDebugUnitTest"); done
 
 echo "== Unit tests =="
-./gradlew "${unit[@]}" -Psuite=unit
+./gradlew "${unit[@]}" :totp:testDebugUnitTest -Psuite=unit
 echo "== E2E tests =="
 ./gradlew "${unit[@]}" -Psuite=e2e
 echo "== Release builds =="
 ./gradlew :fyno-kotlin-core:assembleRelease :fyno-kotlin-callback:assembleRelease \
-          :fyno-kotlin-push:assembleRelease :fyno-kotlin-sdk:assembleRelease :app:assembleDebug
+          :fyno-kotlin-push:assembleRelease :fyno-kotlin-sdk:assembleRelease :totp:assembleRelease :app:assembleDebug
 echo "All release checks passed."

@@ -57,7 +57,11 @@ class FynoPush {
         try {
             if (!FynoContextCreator.isInitialized()) return
             FynoUser.setFynoIntegration(FCM_Integration_Id)
-            FirebaseApp.initializeApp(FynoContextCreator.getContext()!!.applicationContext)
+            val app = FynoContextCreator.getContext()!!.applicationContext
+            if (FirebaseApp.initializeApp(app) == null && FirebaseApp.getApps(app).isEmpty()) {
+                Logger.w(FcmHandlerService.TAG, "Firebase is not configured: add google-services.json (with the google-services plugin) or initialize FirebaseApp before registerPush()")
+                return
+            }
             saveFcmToken()
         } catch (e: Exception) {
             Logger.w(FcmHandlerService.TAG, "Unable to register FCM: ${e.message}")

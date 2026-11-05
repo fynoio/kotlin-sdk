@@ -72,11 +72,11 @@ Set the root of your Fyno API (https only, including its path) as manifest meta-
 
 ```xml
 <application>
-    <meta-data android:name="io.fyno.sdk.BASE_URL" android:value="https://fyno.corp.example/v2" />
+    <meta-data android:name="io.fyno.sdk.BASE_URL" android:value="https://fyno.corp.example/v1" />
 </application>
 ```
 
-Without it the SDK uses `https://api.fyno.io/v2`.
+Without it the SDK uses `https://api.fyno.io/v1`.
 
 Auth headers are sent only to this host. It is stored on the device, so queued requests keep using it after a restart.
 

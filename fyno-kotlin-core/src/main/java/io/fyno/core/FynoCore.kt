@@ -27,6 +27,7 @@ class FynoCore {
     companion object {
         const val TAG = "FynoSDK"
         lateinit var appContext: Context
+
         private lateinit var fynoPreferences: SharedPreferences
 
         /** Makes the SDK usable without [initialize], e.g. from a push service in a fresh process. */
@@ -47,7 +48,7 @@ class FynoCore {
 
         /**
          * The API root comes from the optional manifest meta-data [BASE_URL_META_KEY]
-         * (on-prem example: `https://fyno.corp.example/v2`); it must be https.
+         * (on-prem example: `https://fyno.corp.example/v1`); it must be https.
          * @throws IllegalArgumentException if [wsid] is empty or the configured base URL is not https.
          */
         fun initialize(

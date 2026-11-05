@@ -11,10 +11,10 @@ class EndpointAndRetryTest {
         FynoUtils.buildEndpoint(base, event, "ws1", "u1", "u2", "live", "1.0", "com.app")
 
     @Test fun customBaseUrlAndNoStrayQuote() {
-        val base = "https://fyno.corp.example/v2/"
-        assertEquals("https://fyno.corp.example/v2/ws1/track/live/profile", url("create_profile", base))
-        assertEquals("https://fyno.corp.example/v2/ws1/track/live/profile/u1/channel?appVersion=1.0&package=com.app", url("update_channel", base))
-        assertEquals("https://fyno.corp.example/v2/ws1/track/live/profile/u1/merge/u2?appVersion=1.0&package=com.app", url("merge_profile", base))
+        val base = "https://fyno.corp.example/v1/"
+        assertEquals("https://fyno.corp.example/v1/ws1/track/live/profile", url("create_profile", base))
+        assertEquals("https://fyno.corp.example/v1/ws1/track/live/profile/u1/channel?appVersion=1.0&package=com.app", url("update_channel", base))
+        assertEquals("https://fyno.corp.example/v1/ws1/track/live/profile/u1/merge/u2?appVersion=1.0&package=com.app", url("merge_profile", base))
         listOf("upsert_profile", "update_channel", "delete_channel").forEach { assertFalse(url(it, base).contains("\"")) }
     }
 
@@ -25,8 +25,8 @@ class EndpointAndRetryTest {
     }
 
     @Test fun baseUrlMustBeHttps() {
-        assertTrue(FynoCore.isValidBaseUrl("https://api.fyno.io/v2"))
-        assertFalse(FynoCore.isValidBaseUrl("http://api.fyno.io/v2"))
+        assertTrue(FynoCore.isValidBaseUrl("https://api.fyno.io/v1"))
+        assertFalse(FynoCore.isValidBaseUrl("http://api.fyno.io/v1"))
         assertFalse(FynoCore.isValidBaseUrl("not a url"))
     }
 }

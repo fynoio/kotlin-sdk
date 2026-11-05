@@ -53,7 +53,7 @@ class DeliveryE2ETest {
         }
         SQLDataHelper.resetForTests()
         app = ApplicationProvider.getApplicationContext()
-        FynoCoreTestSupport.setBaseUrlMeta(app, server.url("/v2").toString())
+        FynoCoreTestSupport.setBaseUrlMeta(app, server.url("/v1").toString())
     }
 
     @After fun tearDown() {
@@ -76,7 +76,7 @@ class DeliveryE2ETest {
         await("queue empty") { pending() == 0 && api().isNotEmpty() }
         val create = api().single()
         assertEquals("POST", create.method)
-        assertTrue(create.path!!.startsWith("/v2/ws1/track/live/profile"))
+        assertTrue(create.path!!.startsWith("/v1/ws1/track/live/profile"))
         assertTrue(create.body.readUtf8().contains("\"distinct_id\":\"fytp:"))
         assertEquals("int1", create.getHeader("integration"))
         assertEquals("jwt-1", create.getHeader("verify_token"))
@@ -140,8 +140,25 @@ class DeliveryE2ETest {
     }
 
     @Test fun plainHttpBaseUrlIsRejected() {
-        FynoCoreTestSupport.setBaseUrlMeta(app, "http://fyno.corp.example/v2")
+        FynoCoreTestSupport.setBaseUrlMeta(app, "http://fyno.corp.example/v1")
         val failed = runCatching { FynoCore.initialize(app, "ws1", "int1") }.exceptionOrNull()
         assertTrue(failed is IllegalArgumentException)
+    }
+
+    @Test fun expiredTokenIsRefreshedAndTheRequestResent() {
+        var first = true
+        statusFor = { if (first) { first = false; 401 } else 200 }
+        FynoCore.initialize(app, "ws1", "int1")
+        await("delivered after refresh") { pending() == 0 && api().size >= 2 }
+        assertEquals(listOf("POST", "POST"), api().map { it.method })
+        assertTrue(seen.count { it.path!!.endsWith("/token") } >= 2)
+    }
+
+    @Test fun persistent401KeepsTheRequestOnTheDevice() = runBlocking {
+        statusFor = { 401 }
+        FynoCore.initialize(app, "ws1", "int1")
+        await("attempted") { api().isNotEmpty() }
+        assertTrue(!RequestHandler.drain(app))
+        assertTrue("auth failures must not delete data", pending() >= 1)
     }
 }
